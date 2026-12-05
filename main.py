@@ -203,13 +203,11 @@ def solve_longest_shiritori(names: list[str]):  # ruff: ignore[complex-structure
     # モデル
     m = LpProblem(sense=LpMaximize)
 
-    x = {i: m.add_variable(f"x_{i}", cat=LpBinary) for i in indices}
-    s = {c: m.add_variable(f"s_{idx}", cat=LpBinary) for idx, c in enumerate(chars)}
-    t = {c: m.add_variable(f"t_{idx}", cat=LpBinary) for idx, c in enumerate(chars)}
-    f = {i: m.add_variable(f"f_{i}", lowBound=0) for i in indices}
-    f_start = {
-        c: m.add_variable(f"f_start_{idx}", lowBound=0) for idx, c in enumerate(chars)
-    }
+    x = m.add_variable_dict("x", indices, cat=LpBinary)
+    s = m.add_variable_dict("s", chars, cat=LpBinary)
+    t = m.add_variable_dict("t", chars, cat=LpBinary)
+    f = m.add_variable_dict("f", indices, lowBound=0)
+    f_start = m.add_variable_dict("f_start", chars, lowBound=0)
 
     # 目的関数(使用するポケモン数の最大化).
     m.setObjective(lpSum(x[i] for i in indices))
