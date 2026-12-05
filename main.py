@@ -203,10 +203,12 @@ def solve_longest_shiritori(names: list[str]):  # ruff: ignore[complex-structure
     # モデル
     m = LpProblem(sense=LpMaximize)
 
-    x = m.add_variable_dict("x", indices, cat=LpBinary)
-    s = m.add_variable_dict("s", chars, cat=LpBinary)
-    t = m.add_variable_dict("t", chars, cat=LpBinary)
-    f = m.add_variable_dict("f", indices, lowBound=0)
+    # 変数(文字を頂点、ポケモンを「先頭文字 -> 末尾文字」の有向辺とみなす)
+    x = m.add_variable_dict("x", indices, cat=LpBinary)  # ポケモンiを使うかどうか
+    s = m.add_variable_dict("s", chars, cat=LpBinary)  # 文字cが始点かどうか
+    t = m.add_variable_dict("t", chars, cat=LpBinary)  # 文字cが終点かどうか
+    f = m.add_variable_dict("f", indices, lowBound=0)  # ポケモンiの辺を流れるフロー
+    # 始点の文字cに流し込むフロー
     f_start = m.add_variable_dict("f_start", chars, lowBound=0)
 
     # 目的関数(使用するポケモン数の最大化).
@@ -218,15 +220,19 @@ def solve_longest_shiritori(names: list[str]):  # ruff: ignore[complex-structure
 
     # 各文字の次数制約および連結性(単一品種フロー)制約
     for c in chars:
+        # 入る辺の数 + 始点 = 出る辺の数 + 終点
         m += (
             s[c] + lpSum(x[i] for i in in_edges[c])
             == lpSum(x[i] for i in out_edges[c]) + t[c]
         )
+        # フローは始点の文字からのみ流し込める
         m += f_start[c] <= n * s[c]
+        # フロー保存(使う辺ごとに1ずつ消費される。始点から到達できない閉路を排除する)
         m += f_start[c] + lpSum(f[i] for i in in_edges[c]) == lpSum(
             f[i] + x[i] for i in out_edges[c]
         )
 
+    # フローは使うポケモンの辺にのみ流せる
     for i in indices:
         m += f[i] <= n * x[i]
 
