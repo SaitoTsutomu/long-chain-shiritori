@@ -1,13 +1,8 @@
 """ポケモン151匹の最長しりとりを数理最適化で求める"""
 
 from collections import defaultdict
-from functools import cache
-from typing import TYPE_CHECKING
 
 from pulp import HiGHS, LpBinary, LpMaximize, LpProblem, lpSum, value
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
 
 NAMES = [
     "フシギダネ",
@@ -163,23 +158,23 @@ NAMES = [
     "ミュウ",
 ]
 
+SMALL_TO_LARGE = {
+    "ァ": "ア",
+    "ィ": "イ",
+    "ゥ": "ウ",
+    "ェ": "エ",
+    "ォ": "オ",
+    "ャ": "ヤ",
+    "ュ": "ユ",
+    "ョ": "ヨ",
+    "ッ": "ツ",
+    "ヮ": "ワ",
+}
 
-@cache
+
 def normalize_char(char: str) -> str:
     """文字の正規化"""
-    small_to_large = {
-        "ァ": "ア",
-        "ィ": "イ",
-        "ゥ": "ウ",
-        "ェ": "エ",
-        "ォ": "オ",
-        "ャ": "ヤ",
-        "ュ": "ユ",
-        "ョ": "ヨ",
-        "ッ": "ツ",
-        "ヮ": "ワ",
-    }
-    return small_to_large.get(char, char)
+    return SMALL_TO_LARGE.get(char, char)
 
 
 def get_last_char(name: str) -> str:
@@ -195,14 +190,18 @@ def get_first_char(name: str) -> str:
     return normalize_char(name[0])
 
 
-def solve_longest_shiritori(pokemons: list[dict[str, str]]) -> Iterator[int]:
+def solve_longest_shiritori(names: list[str]) -> tuple[list[dict[str, str]], list[int]]:
     """最長しりとりを混合整数最適化で求める
 
     文字を頂点、ポケモンを「先頭文字 -> 末尾文字」の有向辺とし、辺数を最大化する。
 
-    :param pokemons: "name", "head", "tail"をキーに持つポケモンのリスト
-    :return: しりとり順に並んだポケモンのインデックス
+    :param names: ポケモンのリスト
+    :return: 辞書としりとり順に並んだポケモンのインデックス
     """
+    pokemons = [
+        {"name": name, "head": get_first_char(name), "tail": get_last_char(name)}
+        for name in names
+    ]
     n = len(pokemons)
     indices = range(n)
     chars = sorted({p["head"] for p in pokemons} | {p["tail"] for p in pokemons})
@@ -256,20 +255,20 @@ def solve_longest_shiritori(pokemons: list[dict[str, str]]) -> Iterator[int]:
 
     start_char = next(c for c in chars if value(s[c]) > 0.5)  # 始点の文字
     used_indices = [i for i in indices if value(x[i]) > 0.5]  # ポケモンのインデックス
-    return restore_route(pokemons, used_indices, start_char)
+    return pokemons, restore_route(pokemons, used_indices, start_char)
 
 
 def restore_route(
     pokemons: list[dict[str, str]],
     used_indices: list[int],
     start_char: str,
-) -> Iterator[int]:
+) -> list[int]:
     """Hierholzerのアルゴリズムでしりとりの順序を復元する"""
     adj = defaultdict(list)
     for i in used_indices:
         adj[pokemons[i]["head"]].append(i)
 
-    stack = [(start_char, None)]
+    stack: list[tuple[str, int | None]] = [(start_char, None)]
     route_indices: list[int] = []
     while stack:
         curr_char, used_idx = stack[-1]
@@ -281,16 +280,16 @@ def restore_route(
             stack.pop()
             if used_idx is not None:
                 route_indices.append(used_idx)
-    return reversed(route_indices)
+    return route_indices[::-1]
 
 
-if __name__ == "__main__":
-    pokemons = [
-        {"name": name, "head": get_first_char(name), "tail": get_last_char(name)}
-        for name in NAMES
-    ]
-    route_indices = solve_longest_shiritori(pokemons)
+def main() -> None:
+    pokemons, route_indices = solve_longest_shiritori(NAMES)
     print("\n--- 最長しりとりルート ---")
     for step, idx in enumerate(route_indices, start=1):
         p = pokemons[idx]
         print(f"{step:3d}: {p['name']} ({p['head']} -> {p['tail']})")
+
+
+if __name__ == "__main__":
+    main()
