@@ -10,6 +10,12 @@
 uv run main.py
 ```
 
+main.pyだけで実行する場合
+
+```bash
+uv run -w "pulp[highs]" main.py
+```
+
 出力は[実行結果](#実行結果)を参照してください。
 
 ## しりとりのルール
@@ -57,8 +63,6 @@ uv run main.py
 ```
 Running HiGHS 1.16.0 (git hash: f3f113d): Copyright (c) 2026 under MIT licence terms
 Includes third-party software components, see THIRD_PARTY_NOTICES.md for full details
-Status: Optimal
-Max Length: 46
 
 --- 最長しりとりルート ---
   1: ビリリダマ (ビ -> マ)
