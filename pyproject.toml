@@ -45,7 +45,16 @@ unsupported-operation = false
 src = ["."]
 
 [tool.ruff.lint]
-ignore = ["ANN", "CPY", "D", "DOC", "line-too-long", "magic-value-comparison", "print"]
+ignore = [
+  "CPY",
+  "D",
+  "missing-docstring-returns-section",
+  "undocumented-raised-exception",
+  "line-too-long",
+  "magic-value-comparison",
+  "print",
+  "string-literal-in-exception",
+]
 preview = true
 select = ["ALL"]
 
