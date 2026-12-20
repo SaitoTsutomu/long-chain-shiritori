@@ -190,13 +190,13 @@ def get_first_char(name: str) -> str:
     return normalize_char(name[0])
 
 
-def solve_longest_shiritori(names: list[str]) -> tuple[list[dict[str, str]], list[int]]:
+def solve_longest_shiritori(names: list[str]) -> list[tuple[str, str, str]]:
     """最長しりとりを混合整数最適化で求める
 
     文字を頂点、ポケモンを「先頭文字 -> 末尾文字」の有向辺とし、辺数を最大化する。
 
     :param names: ポケモンのリスト
-    :return: 辞書としりとり順に並んだポケモンのインデックス
+    :return: 「ポケモン名、先頭文字、末尾文字」のリスト
     """
     pokemons = [
         {"name": name, "head": get_first_char(name), "tail": get_last_char(name)}
@@ -255,21 +255,21 @@ def solve_longest_shiritori(names: list[str]) -> tuple[list[dict[str, str]], lis
 
     start_char = next(c for c in chars if value(s[c]) > 0.5)  # 始点の文字
     used_indices = [i for i in indices if value(x[i]) > 0.5]  # ポケモンのインデックス
-    return pokemons, restore_route(pokemons, used_indices, start_char)
+    return restore_route(pokemons, used_indices, start_char)
 
 
 def restore_route(
     pokemons: list[dict[str, str]],
     used_indices: list[int],
     start_char: str,
-) -> list[int]:
+) -> list[tuple[str, str, str]]:
     """Hierholzerのアルゴリズムでしりとりの順序を復元する"""
     adj = defaultdict(list)
     for i in used_indices:
         adj[pokemons[i]["head"]].append(i)
 
     stack: list[tuple[str, int | None]] = [(start_char, None)]
-    route_indices: list[int] = []
+    route_indices: list[tuple[str, str, str]] = []
     while stack:
         curr_char, used_idx = stack[-1]
         if adj[curr_char]:
@@ -279,16 +279,16 @@ def restore_route(
         else:
             stack.pop()
             if used_idx is not None:
-                route_indices.append(used_idx)
+                p = pokemons[used_idx]
+                route_indices.append((p["name"], p["head"], p["tail"]))
     return route_indices[::-1]
 
 
 def main() -> None:
-    pokemons, route_indices = solve_longest_shiritori(NAMES)
+    routes = solve_longest_shiritori(NAMES)
     print("\n--- 最長しりとりルート ---")
-    for step, idx in enumerate(route_indices, start=1):
-        p = pokemons[idx]
-        print(f"{step:3d}: {p['name']} ({p['head']} -> {p['tail']})")
+    for step, p in enumerate(routes, start=1):
+        print(f"{step:3d}: {p[0]} ({p[1]} -> {p[2]})")
 
 
 if __name__ == "__main__":
