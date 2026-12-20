@@ -195,7 +195,7 @@ def solve_longest_shiritori(names: list[str]) -> list[tuple[str, str, str]]:
 
     文字を頂点、ポケモンを「先頭文字 -> 末尾文字」の有向辺とし、辺数を最大化する。
 
-    :param names: ポケモンのリスト
+    :param names: ポケモン名のリスト
     :return: 「ポケモン名、先頭文字、末尾文字」のリスト
     """
     pokemons = [
@@ -269,7 +269,7 @@ def restore_route(
         adj[pokemons[i]["head"]].append(i)
 
     stack: list[tuple[str, int | None]] = [(start_char, None)]
-    route_indices: list[tuple[str, str, str]] = []
+    route: list[tuple[str, str, str]] = []
     while stack:
         curr_char, used_idx = stack[-1]
         if adj[curr_char]:
@@ -280,15 +280,15 @@ def restore_route(
             stack.pop()
             if used_idx is not None:
                 p = pokemons[used_idx]
-                route_indices.append((p["name"], p["head"], p["tail"]))
-    return route_indices[::-1]
+                route.append((p["name"], p["head"], p["tail"]))
+    return route[::-1]
 
 
 def main() -> None:
-    routes = solve_longest_shiritori(NAMES)
+    route = solve_longest_shiritori(NAMES)
     print("\n--- 最長しりとりルート ---")
-    for step, p in enumerate(routes, start=1):
-        print(f"{step:3d}: {p[0]} ({p[1]} -> {p[2]})")
+    for step, (name, head, tail) in enumerate(route, start=1):
+        print(f"{step:3d}: {name} ({head} -> {tail})")
 
 
 if __name__ == "__main__":
